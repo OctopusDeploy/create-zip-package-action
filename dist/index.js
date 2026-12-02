@@ -3182,6 +3182,7 @@ exports.AxiosAdapter = void 0;
 var axios_1 = __importDefault(__nccwpck_require__(7269));
 var adapter_1 = __nccwpck_require__(6839);
 var createRequestHeaders_1 = __nccwpck_require__(8176);
+var createUserAgent_1 = __nccwpck_require__(3413);
 var AxiosAdapter = /** @class */ (function () {
     function AxiosAdapter() {
     }
@@ -3202,7 +3203,7 @@ var AxiosAdapter = /** @class */ (function () {
                 }
                 return message;
             }
-            var config, userAgent, response, error_1;
+            var config, response, error_1;
             return __generator(this, function (_b) {
                 switch (_b.label) {
                     case 0:
@@ -3220,11 +3221,7 @@ var AxiosAdapter = /** @class */ (function () {
                         };
                         if (typeof XMLHttpRequest === "undefined") {
                             if (config.headers) {
-                                userAgent = "ts-octopusdeploy";
-                                if (options.configuration.userAgentApp) {
-                                    userAgent = "".concat(userAgent, " ").concat(options.configuration.userAgentApp);
-                                }
-                                config.headers["User-Agent"] = userAgent;
+                                config.headers["User-Agent"] = (0, createUserAgent_1.createUserAgent)(options.configuration);
                             }
                         }
                         return [4 /*yield*/, axios_1.default.request(config)];
@@ -3279,6 +3276,148 @@ function createRequestHeaders(configuration) {
     return headers;
 }
 exports.createRequestHeaders = createRequestHeaders;
+
+
+/***/ }),
+
+/***/ 3413:
+/***/ ((__unused_webpack_module, exports, __nccwpck_require__) => {
+
+"use strict";
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.createUserAgent = void 0;
+var aiAgent_1 = __nccwpck_require__(9463);
+function createUserAgent(configuration, env) {
+    // The agent is appended last so everything before it is unchanged: Octopus Server matches on the start of this header,
+    // e.g. "ts-octopusdeploy octopus-mcp-server" for the local MCP server.
+    return ["ts-octopusdeploy", configuration.userAgentApp, (0, aiAgent_1.getAiAgentUserAgentToken)(configuration.aiAgent, env)].filter(function (part) { return !!part; }).join(" ");
+}
+exports.createUserAgent = createUserAgent;
+
+
+/***/ }),
+
+/***/ 9463:
+/***/ ((__unused_webpack_module, exports) => {
+
+"use strict";
+
+// The agent list is maintained in go-octopusdeploy and ported from there; keep in sync.
+// https://github.com/OctopusDeploy/go-octopusdeploy/blob/main/pkg/services/api/ai_agent_provider.go
+//
+// Detection relies on self-reported values, so it is suitable for analytics but must not be relied on for
+// security decisions.
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.getAiAgentUserAgentToken = void 0;
+// The emerging cross-vendor convention for an agent to identify itself.
+// https://github.com/vercel/vercel/tree/main/packages/detect-agent
+var aiAgentVariable = "AI_AGENT";
+var otherAgentName = "Other";
+// Each agent is listed once, and can be recognised from a self-reported identifier (by prefix), from its vendor
+// variables, or both. Self-reported identifiers are checked against the whole list before any vendor variables, so a
+// self-reported identity wins (e.g. Claude Code running inside Cursor). Within each lookup the first match wins, so
+// the result is deterministic when several agents' variables are present.
+//
+// Variables that are commonly present without an agent driving the process are deliberately excluded:
+// CURSOR_TRACE_ID (any Cursor terminal), COPILOT_GITHUB_TOKEN and GOOSE_PROVIDER (user configuration),
+// REPL_ID (any Replit workspace) and ZED_TERM (any Zed terminal).
+var knownAgents = [
+    { name: "ClaudeCode", aiAgentPrefix: "claude-code", variables: [{ variable: "CLAUDECODE" }, { variable: "CLAUDE_CODE_ENTRYPOINT" }] },
+    { name: "Cursor", aiAgentPrefix: "cursor", variables: [{ variable: "CURSOR_AGENT" }, { variable: "CURSOR_EXTENSION_HOST_ROLE", value: "agent-exec" }] },
+    { name: "Codex", aiAgentPrefix: "codex", variables: [{ variable: "CODEX_SANDBOX" }, { variable: "CODEX_THREAD_ID" }, { variable: "CODEX_CI" }] },
+    { name: "GeminiCLI", aiAgentPrefix: "gemini", variables: [{ variable: "GEMINI_CLI" }] },
+    {
+        name: "GitHubCopilot",
+        aiAgentPrefix: "github-copilot",
+        variables: [{ variable: "COPILOT_CLI" }, { variable: "COPILOT_AGENT" }, { variable: "GITHUB_COPILOT_CLI_MODE" }],
+    },
+    {
+        name: "OpenCode",
+        aiAgentPrefix: "opencode",
+        variables: [{ variable: "OPENCODE", value: "1" }, { variable: "OPENCODE_CLIENT" }, { variable: "OPENCODE_AI" }],
+    },
+    { name: "Antigravity", aiAgentPrefix: "antigravity", variables: [{ variable: "ANTIGRAVITY_AGENT" }] },
+    { name: "Goose", aiAgentPrefix: "goose", variables: [{ variable: "GOOSE_TERMINAL" }, { variable: "AGENT", value: "goose" }] },
+    { name: "Amp", aiAgentPrefix: "amp", variables: [{ variable: "AGENT", value: "amp" }] },
+    { name: "Cline", aiAgentPrefix: "cline", variables: [{ variable: "CLINE_ACTIVE" }, { variable: "CLINE_TASK_ID" }] },
+    { name: "RooCode", variables: [{ variable: "ROO_CODE_TASK_ID" }] },
+    { name: "Augment", aiAgentPrefix: "augment", variables: [{ variable: "AUGMENT_AGENT" }] },
+    { name: "QwenCode", variables: [{ variable: "QWEN_CODE" }] },
+    { name: "FactoryDroid", variables: [{ variable: "DROID_CLI" }] },
+    { name: "KimiCLI", variables: [{ variable: "KIMI_CLI" }] },
+    { name: "Trae", variables: [{ variable: "TRAE_AI_SHELL_ID" }] },
+    { name: "Aider", variables: [{ variable: "OR_APP_NAME", value: "Aider" }] },
+    { name: "OpenHands", variables: [{ variable: "OR_APP_NAME", value: "OpenHands" }] },
+    { name: "Devin", aiAgentPrefix: "devin" },
+    { name: "Replit", aiAgentPrefix: "replit" },
+    { name: "V0", aiAgentPrefix: "v0" },
+];
+/**
+ * Returns a User-Agent comment naming the AI agent driving this client (e.g. "(ai-agent=ClaudeCode)"), or undefined
+ * when none is detected.
+ *
+ * Self-reported identifiers are checked first, in order: an identifier supplied by the caller (for example an MCP
+ * server passing the connected client's `clientInfo.name`), then the `AI_AGENT` environment variable. If neither is
+ * recognised, vendor-specific environment variables are checked. An identifier that is present but not recognised
+ * reports as "(ai-agent=Other)". Only the normalised name is reported: raw identifiers are free-form, so they are used
+ * for matching and never included in the output.
+ */
+function getAiAgentUserAgentToken(callerSuppliedAgent, env) {
+    var _a;
+    try {
+        var variables = env !== null && env !== void 0 ? env : readProcessEnvironment();
+        var aiAgentNameFromEnvVar = variables[aiAgentVariable];
+        var selfReported = [callerSuppliedAgent, aiAgentNameFromEnvVar]
+            .map(function (value) { return (typeof value === "string" ? value.trim() : undefined); })
+            .filter(function (value) { return !!value; });
+        // Vendor variables also cover an agent that self-reports in a format that isn't recognised.
+        var agent = (_a = selfReported.map(findAgentByPrefix).find(function (a) { return a !== undefined; })) !== null && _a !== void 0 ? _a : findAgentByVariables(variables);
+        if (agent) {
+            return aiAgentComment(agent.name);
+        }
+        return selfReported.length > 0 ? aiAgentComment(otherAgentName) : undefined;
+    }
+    catch (_b) {
+        // Detection is best-effort and must never fail a request, e.g. where reading the environment isn't permitted.
+        return undefined;
+    }
+}
+exports.getAiAgentUserAgentToken = getAiAgentUserAgentToken;
+// Formats the agent as an RFC 9110 comment, so it describes the request rather than claiming to be a product in the
+// User-Agent.
+function aiAgentComment(name) {
+    return "(ai-agent=".concat(name, ")");
+}
+function findAgentByPrefix(identifier) {
+    var normalised = identifier.toLowerCase().replace(/[_\s]+/g, "-");
+    return knownAgents.find(function (agent) { return agent.aiAgentPrefix !== undefined && matchesPrefix(normalised, agent.aiAgentPrefix); });
+}
+// Whether the identifier starts with the prefix followed by the end of the identifier, or by a separator ("-", "@", ".")
+// or digit, so a short prefix such as "amp" doesn't match an unrelated identifier such as "amplitude-mcp".
+function matchesPrefix(identifier, prefix) {
+    if (!identifier.startsWith(prefix)) {
+        return false;
+    }
+    var next = identifier.charAt(prefix.length);
+    return next === "" || /^[-@.0-9]$/.test(next);
+}
+function findAgentByVariables(env) {
+    return knownAgents.find(function (agent) {
+        var _a;
+        return ((_a = agent.variables) !== null && _a !== void 0 ? _a : []).some(function (rule) {
+            var value = env[rule.variable];
+            if (!value) {
+                return false;
+            }
+            return rule.value === undefined || value.toLowerCase() === rule.value.toLowerCase();
+        });
+    });
+}
+function readProcessEnvironment() {
+    // The client also runs in browsers, where there is no process environment to read.
+    return typeof process !== "undefined" && process.env ? process.env : {};
+}
 
 
 /***/ }),
