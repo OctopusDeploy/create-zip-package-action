@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.1.8](https://github.com/OctopusDeploy/create-zip-package-action/compare/v4.1.7...v4.1.8) (2026-12-02)
+
+
+### Bug Fixes
+
+* **deps:** bump follow-redirects from 1.16.1 to 1.16.3 ([#340](https://github.com/OctopusDeploy/create-zip-package-action/issues/340)) ([901eeb4](https://github.com/OctopusDeploy/create-zip-package-action/commit/901eeb421acf15562de88ad1fb47d94f5f5cba39))
+* **deps:** bump minimatch, @typescript-eslint/eslint-plugin, @typescript-eslint/parser, typescript-eslint and @typescript-eslint/utils ([#341](https://github.com/OctopusDeploy/create-zip-package-action/issues/341)) ([9086c2d](https://github.com/OctopusDeploy/create-zip-package-action/commit/9086c2d59f9b4a4f58200966fc402653ca89a1b0))
+* **deps:** update dependency @octopusdeploy/api-client to v3.11.7 ([#345](https://github.com/OctopusDeploy/create-zip-package-action/issues/345)) ([caa6ecf](https://github.com/OctopusDeploy/create-zip-package-action/commit/caa6ecf47a5ae85979b17bf2fa8eb4368c5537d5))
+
 ## [4.1.7](https://github.com/OctopusDeploy/create-zip-package-action/compare/v4.1.6...v4.1.7) (2026-10-20)
 
 
